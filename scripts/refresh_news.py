@@ -1,7 +1,7 @@
 """Bake a daily news snapshot (Fed + ECB + CNBC) into data/news-daily.json.
 
 Run:  python3 scripts/refresh_news.py
-Daily: .github/workflows/refresh.yml runs this every weekday.
+Daily: .github/workflows/news.yml runs this every weekday independently of history.
 Browser shows this baked file (always works) + live CNBC headlines on top.
 """
 import json, os, re, sys, time, html, datetime, urllib.request, xml.etree.ElementTree as ET

@@ -1,0 +1,41 @@
+name: Daily news refresh
+on:
+  schedule:
+    # Independent of the history job: a stalled price feed must not freeze news.
+    - cron: "45 21 * * 1-5"
+  workflow_dispatch:
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh news snapshot (Fed/ECB/CNBC and ETF scans)
+        run: python3 scripts/refresh_news.py
+      - name: Send news-digest emails
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: python3 scripts/news_alerts.py
+      - name: Commit updated news
+        run: |
+          git config user.name "etf-bot"
+          git config user.email "etf-bot@users.noreply.github.com"
+          git add data/news-daily.json data/etf-news.json
+          git diff --cached --quiet || git commit -m "Daily news refresh"
+          ok=0
+          for i in 1 2 3 4; do
+            if git push; then ok=1; break; fi
+            echo "Push attempt $i rejected — retrying in 30 s"
+            git pull --rebase origin main || true
+            sleep 30
+          done
+          [ "$ok" = "1" ] || { echo "::warning::Push rejected after 4 attempts; next scheduled run will retry."; exit 1; }
