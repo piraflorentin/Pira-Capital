@@ -22,7 +22,7 @@ python3 -m http.server 8000
 |---|---|---|
 | Live price + day % (home, modals) | CNBC Quote API (free, CORS-enabled) | Every page visit + every 2 min while open |
 | Live headlines (news page) | CNBC RSS (CORS-enabled) | Every visit, fallback to snapshot |
-| 5-year history (compare/forecast) | Nasdaq Historical API snapshots in `data/history/` | `scripts/fetch_history.py`, daily via GitHub Action |
+| 5-year history (compare/forecast) | Yahoo Finance chart API snapshots in `data/history/` (Nasdaq fallback) | `scripts/fetch_history.py`, daily via GitHub Action |
 | Official Fed/ECB releases + per-ETF web scan | `data/news-daily.json` | `scripts/refresh_news.py`, daily via GitHub Action |
 
 ## Manual refresh
@@ -40,7 +40,7 @@ weekday after the US close. No secrets needed.
 
 ## Sources (real & credible only)
 
-- Quotes: CNBC Quote API · History: Nasdaq Historical API
+- Quotes: CNBC Quote API · History: Yahoo Finance chart API (Nasdaq fallback)
 - News: CNBC RSS, Federal Reserve press releases, ECB press, plus direct links to IMF, BIS, BLS, SEC EDGAR
 - Fund facts: issuer factsheets (linked per fund)
 
