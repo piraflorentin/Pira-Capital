@@ -101,6 +101,8 @@ def main():
         if (i + 1) % 25 == 0:
             print(f"[{i+1}/{len(tickers)}] ok={len(ok)} failed={len(failed)}", flush=True)
         time.sleep(0.4)
+    if not ok:
+        raise RuntimeError("No ETF history was retrieved; leaving the last successful snapshots in place")
     json.dump({"asof": datetime.date.today().isoformat(), "ok": ok, "failed": failed,
                "count": len(ok)}, open(os.path.join(HIST, "meta.json"), "w"))
     print(f"DONE ok={len(ok)} failed={failed}")

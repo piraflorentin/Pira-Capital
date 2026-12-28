@@ -4,6 +4,9 @@ on:
     # Weekdays after the US market close (21:30 UTC ≈ 17:30 ET)
     - cron: "30 21 * * 1-5"
   workflow_dispatch:
+concurrency:
+  group: daily-history-main
+  cancel-in-progress: false
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -24,7 +27,14 @@ jobs:
           for i in 1 2 3 4; do
             if git push; then ok=1; break; fi
             echo "Push attempt $i rejected — retrying in 30 s"
-            git pull --rebase origin main || true
+            # These are generated snapshots: if another run published the same
+            # files, keep this run's newer output and preserve other remote files.
+            git fetch origin main
+            if ! git rebase -X theirs origin/main; then
+              git rebase --abort || true
+              echo "::error::Could not rebase generated history; stopping safely."
+              exit 1
+            fi
             sleep 30
           done
           [ "$ok" = "1" ] || { echo "::warning::Push rejected after 4 attempts — GitHub-side; the next scheduled run will retry."; exit 1; }
