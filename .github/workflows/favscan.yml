@@ -4,6 +4,9 @@ on:
     # Hourly on weekdays while markets are open (fresh web news for watched funds)
     - cron: "15 13-21 * * 1-5"
   workflow_dispatch:
+concurrency:
+  group: etf-news-updates
+  cancel-in-progress: false
 jobs:
   favscan:
     runs-on: ubuntu-latest

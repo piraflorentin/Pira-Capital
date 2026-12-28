@@ -4,6 +4,9 @@ on:
     # Independent of the history job: a stalled price feed must not freeze news.
     - cron: "45 21 * * 1-5"
   workflow_dispatch:
+concurrency:
+  group: etf-news-updates
+  cancel-in-progress: false
 jobs:
   news:
     runs-on: ubuntu-latest
