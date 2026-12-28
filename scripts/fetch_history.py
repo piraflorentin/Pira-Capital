@@ -64,6 +64,25 @@ def fetch(ticker):
     return []
 
 
+def snapshot(ticker, rows):
+    """Normalize either provider to oldest-first sessions for the charts."""
+    parsed = []
+    for row in rows:
+        try:
+            day = datetime.datetime.strptime(row["date"], "%m/%d/%Y").date()
+            close = float(row["close"].replace("$", "").replace(",", ""))
+            volume = row["volume"].replace(",", "")
+            if close > 0:
+                parsed.append((day, row["date"], str(close), volume))
+        except (KeyError, ValueError, TypeError, AttributeError):
+            continue
+    parsed.sort(key=lambda r: r[0])
+    if not parsed:
+        return None
+    return {"t": ticker, "asof": parsed[-1][1],
+            "rows": [[date, close, volume] for _, date, close, volume in parsed]}
+
+
 def main():
     tickers = [l.strip() for l in open(os.path.join(BASE, "data", "tickers.txt")) if l.strip()]
     if "--limit" in sys.argv:
@@ -72,11 +91,10 @@ def main():
     for i, t in enumerate(tickers):
         fp = os.path.join(HIST, f"{t}.json")
         rows = fetch(t)
-        if rows:
-            out = {"t": t, "asof": rows[0]["date"],
-                   "rows": [[r["date"], r["close"].replace("$", "").replace(",", ""),
-                              r["volume"].replace(",", "")] for r in reversed(rows)]}
-            json.dump(out, open(fp, "w"))
+        out = snapshot(t, rows)
+        if out:
+            with open(fp, "w") as f:
+                json.dump(out, f)
             ok.append(t)
         else:
             failed.append(t)
